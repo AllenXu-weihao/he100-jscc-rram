@@ -1,0 +1,27 @@
+{
+  "experiment": "dec_tconv2_post_scatter_feature_gain_blend",
+  "date": "2026-09-09",
+  "lambda": 0.5,
+  "formula": "g_effective = 1 + lambda * (g_fitted - 1)",
+  "source": "dec_tconv2_feature_gain_20260909.json",
+  "layers": {
+    "dec_tconv2": [
+      1.245106,
+      0.9134625,
+      0.9038415,
+      0.864887,
+      0.981619,
+      0.777928,
+      0.919312,
+      0.9344685,
+      0.8990115,
+      1.041478,
+      0.827173,
+      0.875295,
+      0.8952245,
+      1.0553735,
+      0.905234,
+      0.925213
+    ]
+  }
+}

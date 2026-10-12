@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>int9 两支路与 dec_tconv5 九 tile 时序</title>
+<style>
+:root{
+  --bg:#0f1419;--panel:#1a222c;--ink:#e8eef4;--muted:#9aacbb;
+  --q8:#4ea3ff;--res:#e8a54b;--par:#7ad3a0;--bad:#c45c5c;
+  --line:#2c3947;--hi:#1d4e89;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--q8)}
+header,nav,section,footer{max-width:1180px;margin-left:auto;margin-right:auto}
+header{padding:28px 28px 12px}
+h1{font-size:1.6rem;margin:0 0 8px}
+.sub{color:var(--muted);max-width:90ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:8px 28px 20px}
+nav a{background:#24303c;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:.85rem}
+section{margin:0 auto 22px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+h2{margin:0 0 10px;font-size:1.18rem}
+h3{margin:12px 0 8px;font-size:1rem}
+.note{font-size:.86rem;color:var(--muted)}
+.tag{font-size:.78rem;padding:2px 8px;border-radius:999px;border:1px solid transparent;margin-right:6px;display:inline-block}
+.tag.v{background:#163526;color:#9ae6b8;border-color:#2f6b4a}
+.tag.i{background:#3a2a12;color:#f3d19a;border-color:#8a6a2e}
+.tag.u{background:#3a1616;color:#f0a0a0;border-color:#8a3a3a}
+.switch{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.switch button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#24303c;color:var(--ink);cursor:pointer}
+.switch button.on{background:var(--hi)}
+.banner{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:800px){.banner{grid-template-columns:1fr}}
+.card{background:#121920;border:1px solid var(--line);border-radius:10px;padding:12px}
+.card.q8{border-color:#2a5d93}
+.card.res{border-color:#8a6428}
+.tiles{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-top:10px}
+.tile{background:#0c1116;border:1px solid var(--line);border-radius:8px;padding:8px 6px;text-align:center;font-size:.78rem;position:relative;min-height:88px}
+.tile.on{outline:2px solid var(--q8)}
+.tile.worst{outline:2px solid var(--bad)}
+.tile .snr{color:var(--bad);font-weight:700;font-size:.8rem}
+.ptr{height:8px;background:#0c1116;border-radius:4px;margin:10px 0 4px;position:relative;border:1px solid var(--line)}
+.ptr i{position:absolute;top:-2px;width:12px;height:12px;border-radius:50%;background:var(--q8)}
+.grid{display:grid;grid-template-columns:52px repeat(20,1fr);gap:3px;align-items:center}
+.ghead,.gcell,.glab{font-size:.68rem;color:var(--muted);text-align:center}
+.gcell{height:28px;background:#0c1116;border-radius:4px;border:1px solid var(--line);display:flex;gap:2px;align-items:center;justify-content:center;cursor:pointer}
+.gcell.on{outline:2px solid #fff}
+.dot{width:8px;height:8px;border-radius:50%}
+.dot.q8{background:var(--q8)}
+.dot.res{background:var(--res);opacity:.35}
+.dot.res.live{opacity:1}
+.array{display:grid;grid-template-columns:repeat(8,18px) 28px 18px 18px;gap:3px;align-items:center;margin-top:8px}
+.cell{width:18px;height:18px;background:#24303c;border-radius:3px}
+.cell.on{background:var(--par)}
+.colsum{width:18px;background:#3a2a12;border-radius:3px;height:18px}
+.colsum.on{background:var(--res)}
+.adc{grid-column:1 / -1;background:#271428;border:1px solid #7a3d78;border-radius:8px;padding:8px;font-size:.82rem}
+.statrow{display:flex;flex-wrap:wrap;gap:16px;margin:8px 0}
+.statrow b{font-size:1.2rem}
+pre,code{font-family:Consolas,"Cascadia Mono",monospace}
+pre{background:#0c1116;padding:12px;border-radius:8px;overflow:auto;font-size:.82rem}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#121920}
+.rows{display:flex;gap:0;margin-top:8px;align-items:stretch}
+.rowlab{writing-mode:vertical-rl;transform:rotate(180deg);font-size:.72rem;color:var(--muted);padding:4px;background:#0c1116;border:1px solid var(--line)}
+.colstrip{display:flex;flex:1;gap:2px}
+.colbox{flex:1;height:36px;background:#24303c;border-radius:3px;font-size:.65rem;display:flex;align-items:center;justify-content:center}
+.colbox.on{background:#1d4e89}
+footer{padding:0 22px 40px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<header>
+  <h1>两支路，不是九路：软件串行调度，单次阵列内部并行</h1>
+  <p class="sub">交接文件 <code>codex_to_cursor/02_int9两支路与dec_tconv5九tile时序关系.md</code>。int9 精度拆分只有主体 <code>q8</code> 与最低位残差 <code>r</code> 两条支路。数字 9 来自最后一层 <code>dec_tconv5</code> 的 9 个空间 tile。总数据流见 <a href="jscc_rram_dataflow_cn.html">jscc_rram_dataflow_cn.html</a>。厂商未公开 FPGA（现场可编程门阵列）RTL，内部流水线一律标待验证。</p>
+</header>
+<nav>
+  <a href="#two">两支路</a>
+  <a href="#play">九 tile 播放</a>
+  <a href="#inner">batch / segment</a>
+  <a href="#array">单次并行</a>
+  <a href="#map">为何不能九路同时算</a>
+  <a href="#stab">重复性</a>
+</nav>
+
+<section id="two">
+  <h2>int9 = 两次 int8 调用，颜色只有两种</h2>
+  <div class="tags" style="margin-bottom:10px">
+    <span class="tag v">代码已验证</span>
+    <span class="tag i">实验推断</span>
+    <span class="tag u">待验证</span>
+  </div>
+  <div class="banner">
+    <div class="card q8">
+      <h3 style="color:var(--q8);margin-top:0">支路 A · 主体 q8</h3>
+      <p><code>calculate(q8, data_type=7)</code></p>
+      <p class="note">q9 = 2×q8 + r，q8 ∈ [−128, 127]。同一组忆阻器权重。</p>
+    </div>
+    <div class="card res">
+      <h3 style="color:var(--res);margin-top:0">支路 B · 最低位残差 r</h3>
+      <p><code>calculate(127×r, data_type=7)</code></p>
+      <p class="note">r ∈ {−1,0,+1}，放大后才送阵列；数字端再 ÷127。不是 CPU 代算理想矩阵乘。</p>
+    </div>
+  </div>
+  <pre>Y9 = scale9 × [2 × H(q8) + H(127r) / 127]</pre>
+  <p>不要说“int9 被拆成 9 路”。9 是空间分块。<span class="tag v">代码已验证</span></p>
+</section>
+
+<section id="play">
+  <h2>软件指针：tile 0 → 8 串行</h2>
+  <p class="note">4900×400 是展开样本阵；逻辑 MVM 是每个样本 400→1。tile 0–7 各 45 维，tile 8 为 40 维。地址来自 <code>row_column_access_plan.json</code>。</p>
+  <div class="switch">
+    <button type="button" id="btn8" class="on">int8：每段 1 次调用</button>
+    <button type="button" id="btn9">int9：每段 2 次调用</button>
+    <button type="button" id="playBtn">播放 tile</button>
+    <button type="button" id="stepBtn">单步 calculate</button>
+    <button type="button" id="resetBtn">复位</button>
+  </div>
+  <div class="statrow">
+    <div>当前 tile <b id="stTile">0</b></div>
+    <div>segment <b id="stSeg">0</b></div>
+    <div>batch <b id="stBatch">0</b></div>
+    <div>支路 <b id="stBr">q8</b></div>
+    <div>已发起 <b id="stN">0</b> / <span id="stTot">540</span> 次（近似）</div>
+  </div>
+  <div class="ptr"><i id="needle"></i></div>
+  <div class="tiles" id="tileRow"></div>
+  <p class="note">近似计数：9 tile × 3 段 × 20 batch（4900/256）。int8 ≈ 540，int9 ≈ 1080。不是 SDK 内部脉冲数。<span class="tag v">代码已验证循环结构</span> <span class="tag i">次数为便于理解的乘积</span></p>
+</section>
+
+<section id="inner">
+  <h2>展开一个 tile：20 个 batch × 3 个 segment</h2>
+  <p><code>jscc_crossbar_mvm.py</code> 的真实嵌套是 <strong>tile → 行分段 → batch → 支路</strong>，与交接伪代码里 batch 在 segment 外只是书写顺序不同，三维集合相同。<span class="tag v">代码已验证</span></p>
+  <p class="note">横轴 batch 0…19（每批最多 256 样本）；纵轴 segment。<span style="color:var(--q8)">蓝点</span> = q8；<span style="color:var(--res)">橙点</span> = 残差（int8 时不画实心橙点）。点击格子查看该次阵列并行。</p>
+  <div class="grid" id="callGrid"></div>
+</section>
+
+<section id="array">
+  <h2>点一次 calculate：这一小块在阵列里是并行的</h2>
+  <p>固定 tile / segment / batch / 一条支路之后，多行输入同时激励器件，同列电流在模拟域相加，再积分、采样保持、4 位 ADC（模数转换器）。返回 int32 只是容器。<span class="tag a" style="background:#132a44;color:#9ecbff;border:1px solid #2d5f8f;border-radius:999px;padding:2px 8px;font-size:.78rem">API 已说明 4 位 ADC</span> <span class="tag u">FPGA 内部拍数待验证</span></p>
+  <div class="array" id="arrayView"></div>
+  <div class="adc" id="adcBox">尚未点选调用。点击上方格子或按“单步 calculate”。</div>
+</section>
+
+<section id="map">
+  <h2>九个 tile 列地址不同，仍不能一次并行读完</h2>
+  <p>tile 0…7 物理行 0…44，列 84–99 两列一对；tile 8 物理行 0…39，列 100–101。它们复用同一组物理行，却要喂 400 维里的<strong>不同切片</strong>。同一时刻一行只能承载一份行输入。<span class="tag v">代码已验证地址</span></p>
+  <div class="rows">
+    <div class="rowlab">物理行 0–44 共用</div>
+    <div class="colstrip" id="cols"></div>
+  </div>
+  <p class="note">把 400 维铺到 576 行上一次读出：布局、矩形访问、ADC 通道与串扰均未由厂商 RTL 确认，只能标待验证，不能画成已实现。<span class="tag u">待验证</span></p>
+</section>
+
+<section id="stab">
+  <h2>这与 int9 不稳定的关系</h2>
+  <p>每多一条支路，就多一次真实硬件读出、多一段运行时间和漂移窗口。交接记录的体检（不是本页现场新测）：</p>
+  <table>
+    <thead><tr><th>观察</th><th>数字</th><th>标签</th></tr></thead>
+    <tbody>
+      <tr><td>dec_tconv5 tile 0 主体重复信噪比</td><td>约 4.455 dB（最差点之一）</td><td>实验推断</td></tr>
+      <tr><td>最低位残差支路相对主体</td><td>通常更稳定约 2～5 dB</td><td>实验推断</td></tr>
+      <tr><td>最后一层残差非零比例</td><td>约 1.9%～2.2%</td><td>实验推断</td></tr>
+      <tr><td>tile 0 离散权重错误</td><td>约 3/90，却是重复性最差之一</td><td>实验推断</td></tr>
+      <tr><td>dec_tconv2 两个 tile 主体</td><td>重复信噪比也偏低（交接未给精确 dB）</td><td>实验推断</td></tr>
+    </tbody>
+  </table>
+  <p>其余 8 个 tile 的逐点重复性本交接没有表，本页不编造。第 9 位带来的信息很少，却仍增加一次读出；主体链路波动可以超过量化收益。不得说 int9 已稳定优于 int8。<span class="tag i">实验推断</span></p>
+</section>
+
+<section>
+  <h2>不要说的话</h2>
+  <ul>
+    <li>不要说 int9 被拆成 9 路。</li>
+    <li>不要说 9 个 tile 内部完全串行；串行的是软件调用。</li>
+    <li>不要说列地址不同就能九路同时算。</li>
+    <li>不要把 int9 叫作 FPGA 原生 int9。</li>
+    <li>不要把 540 / 1080 当成内部精确脉冲数。</li>
+  </ul>
+</section>
+
+<footer>
+  调度循环：<code>jscc_crossbar_mvm.py</code>（<code>CALCULATE_BATCH=256</code>，<code>dec_tconv5</code> 的 <code>seg_h=16</code>）。
+  交接：<code>D:\JSCC\codex_to_cursor\02_int9两支路与dec_tconv5九tile时序关系.md</code>。
+  诊断 JSON 仍在板上路径，本机交接未附逐 tile 全表。
+</footer>
+<script>
+const TILES = [
+  {id:0, rows:"0–44", cols:"84–85", dim:45, segs:[16,16,13], worst:true, snr:"主体 ~4.455 dB"},
+  {id:1, rows:"0–44", cols:"86–87", dim:45, segs:[16,16,13], worst:false},
+  {id:2, rows:"0–44", cols:"88–89", dim:45, segs:[16,16,13], worst:false},
+  {id:3, rows:"0–44", cols:"90–91", dim:45, segs:[16,16,13], worst:false},
+  {id:4, rows:"0–44", cols:"92–93", dim:45, segs:[16,16,13], worst:false},
+  {id:5, rows:"0–44", cols:"94–95", dim:45, segs:[16,16,13], worst:false},
+  {id:6, rows:"0–44", cols:"96–97", dim:45, segs:[16,16,13], worst:false},
+  {id:7, rows:"0–44", cols:"98–99", dim:45, segs:[16,16,13], worst:false},
+  {id:8, rows:"0–39", cols:"100–101", dim:40, segs:[16,16,8], worst:false}
+];
+const NSEG = 3, NBATCH = 20;
+let bits = 8, tile = 0, seg = 0, batch = 0, br = 0, playing = false, timer = null;
+
+function nBr(){ return bits === 9 ? 2 : 1; }
+function total(){ return 9 * NSEG * NBATCH * nBr(); }
+function callIndex(){
+  return ((tile * NSEG + seg) * NBATCH + batch) * nBr() + br;
+}
+function brName(){ return br === 0 ? "q8 主体" : "残差 127r"; }
+
+function renderTiles(){
+  const el = document.getElementById("tileRow");
+  el.innerHTML = TILES.map(t => `<div class="tile${t.id===tile?' on':''}${t.worst?' worst':''}">
+    <div>tile ${t.id}</div>
+    <div class="note">${t.dim} 维</div>
+    <div class="note">列 ${t.cols}</div>
+    ${t.worst?`<div class="snr">${t.snr}</div>`:'<div class="note">逐点 SNR 未列表</div>'}
+  </div>`).join("");
+  document.getElementById("needle").style.left = (tile / 8 * 100) + "%";
+  TILES.forEach(t => {
+    const c = document.getElementById("col"+t.id);
+    if(c) c.classList.toggle("on", t.id===tile);
+  });
+}
+
+function renderGrid(){
+  const el = document.getElementById("callGrid");
+  let html = `<div class="glab"></div>`;
+  for(let b=0;b<NBATCH;b++) html += `<div class="ghead">${b}</div>`;
+  for(let s=0;s<NSEG;s++){
+    html += `<div class="glab">seg ${s}<br>${TILES[tile].segs[s]}行</div>`;
+    for(let b=0;b<NBATCH;b++){
+      const on = (s===seg && b===batch);
+      html += `<div class="gcell${on?' on':''}" data-s="${s}" data-b="${b}">
+        <span class="dot q8"></span>
+        <span class="dot res${bits===9?'':' hide'}${on && br===1?' live':''}" style="${bits===8?'display:none':''}"></span>
+      </div>`;
+    }
+  }
+  el.innerHTML = html;
+  el.querySelectorAll(".gcell").forEach(c => {
+    c.onclick = () => { seg=+c.dataset.s; batch=+c.dataset.b; br=0; playing=false; stop(); sync(); showArray(); };
+  });
+}
+
+function showArray(){
+  const h = TILES[tile].segs[seg];
+  const av = document.getElementById("arrayView");
+  const rows = Math.min(h, 8);
+  let html = "";
+  for(let r=0;r<rows;r++){
+    for(let k=0;k<8;k++) html += `<div class="cell on" title="行脉冲×电导"></div>`;
+    html += `<div class="note">→</div>`;
+    html += `<div class="colsum on" title="正列电流和"></div>`;
+    html += `<div class="colsum on" title="负列电流和"></div>`;
+  }
+  av.innerHTML = html;
+  const pair = TILES[tile];
+  document.getElementById("adcBox").innerHTML =
+    `tile ${tile} · segment ${seg}（${h} 行）· batch ${batch} · <b style="color:${br? 'var(--res)':'var(--q8)'}">${brName()}</b><br>
+    矩形地址：物理行从该 tile 的起点再偏 ${seg===0?0:TILES[tile].segs[0]+(seg===2?TILES[tile].segs[1]:0)} ，列 ${pair.cols}，expand_mode=1，it_time=5。<br>
+    示意只画 ${rows} 行×电流汇加；不要理解成已公开的逐拍 RTL。4 位 ADC 采样后，CPU 做正负列相减。`;
+}
+
+function sync(){
+  document.getElementById("stTile").textContent = tile;
+  document.getElementById("stSeg").textContent = seg;
+  document.getElementById("stBatch").textContent = batch;
+  document.getElementById("stBr").textContent = bits===8 ? "仅 q8" : brName();
+  document.getElementById("stN").textContent = callIndex();
+  document.getElementById("stTot").textContent = String(total());
+  document.getElementById("btn8").classList.toggle("on", bits===8);
+  document.getElementById("btn9").classList.toggle("on", bits===9);
+  renderTiles();
+  renderGrid();
+}
+
+function stepCall(){
+  br += 1;
+  if(br >= nBr()){ br = 0; batch += 1; }
+  if(batch >= NBATCH){ batch = 0; seg += 1; }
+  if(seg >= NSEG){ seg = 0; tile += 1; }
+  if(tile >= 9){ tile = 0; playing = false; stop(); }
+  sync();
+  showArray();
+}
+
+function stepTile(){
+  tile = (tile + 1) % 9;
+  seg = 0; batch = 0; br = 0;
+  sync();
+}
+
+function stop(){ if(timer){ clearInterval(timer); timer=null; } playing=false; document.getElementById("playBtn").textContent="播放 tile"; }
+
+document.getElementById("btn8").onclick = () => { bits=8; br=0; stop(); sync(); };
+document.getElementById("btn9").onclick = () => { bits=9; br=0; stop(); sync(); };
+document.getElementById("stepBtn").onclick = () => { stop(); stepCall(); };
+document.getElementById("resetBtn").onclick = () => { stop(); tile=seg=batch=br=0; sync(); document.getElementById("adcBox").textContent="已复位。"; };
+document.getElementById("playBtn").onclick = () => {
+  if(playing){ stop(); return; }
+  playing = true;
+  document.getElementById("playBtn").textContent="暂停";
+  timer = setInterval(stepTile, 700);
+};
+
+const strip = document.getElementById("cols");
+TILES.forEach(t => {
+  const d = document.createElement("div");
+  d.className = "colbox" + (t.id===0?" on":"");
+  d.id = "col"+t.id;
+  d.textContent = t.id + " " + t.cols;
+  strip.appendChild(d);
+});
+
+sync();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+.obsidian/
+BOSHUFUXING/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.*
+*.pem
+id_rsa
+id_rsa.pub
+*.key
+.DS_Store
+Thumbs.db
+*.log
+.cursor/

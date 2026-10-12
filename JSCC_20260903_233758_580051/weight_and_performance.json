@@ -1,0 +1,9 @@
+{
+  "timestamp": "20260903_233758_580051",
+  "metrics": {
+    "psnr_db": 25.604310575560675,
+    "ssim": 0.9022865826438407,
+    "mse": 0.0027514963589338752
+  },
+  "source_output": "/root/He-100_Demo/Simple_MVM/JSCC_binary_inference/jscc_hot_int9_lsb_best_20260904"
+}

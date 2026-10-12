@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>He-100 忆阻器 JSCC 数据流（离线）</title>
+<style>
+:root{
+  --bg:#0f1419;--panel:#1a222c;--ink:#e8eef4;--muted:#9aacbb;
+  --cpu:#4ea3ff;--fpga:#7ad3a0;--rram:#e8a54b;--adc:#d67ad3;
+  --verified:#3dbe7a;--api:#4ea3ff;--infer:#e8a54b;--unknown:#c45c5c;
+  --line:#2c3947;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--cpu)}
+header{padding:28px 28px 12px;max-width:1180px;margin:auto}
+h1{font-size:1.65rem;margin:0 0 8px}
+.sub{color:var(--muted);max-width:80ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:8px 28px 20px;max-width:1180px;margin:auto}
+nav a{background:#24303c;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:.85rem}
+section{max-width:1180px;margin:0 auto 28px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+h2{margin:0 0 12px;font-size:1.2rem}
+h3{margin:16px 0 8px;font-size:1.02rem}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.tag{font-size:.78rem;padding:3px 8px;border-radius:999px;border:1px solid transparent}
+.tag.v{background:#163526;color:#9ae6b8;border-color:#2f6b4a}
+.tag.a{background:#132a44;color:#9ecbff;border-color:#2d5f8f}
+.tag.i{background:#3a2a12;color:#f3d19a;border-color:#8a6a2e}
+.tag.u{background:#3a1616;color:#f0a0a0;border-color:#8a3a3a}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-bottom:12px}
+.card{background:#121920;border:1px solid var(--line);border-radius:10px;padding:12px}
+.row{display:flex;flex-wrap:wrap;gap:12px}
+.lane{flex:1;min-width:200px;border-radius:10px;padding:12px;min-height:120px;position:relative;overflow:hidden}
+.lane.cpu{background:#102033;border:1px solid #2a5d93}
+.lane.fpga{background:#10261c;border:1px solid #2f7a52}
+.lane.rram{background:#2a1d0c;border:1px solid #8a6428}
+.lane.adc{background:#271428;border:1px solid #7a3d78}
+.pkt{position:absolute;left:12px;right:12px;height:22px;border-radius:11px;background:#fff;color:#111;font-size:.72rem;display:flex;align-items:center;justify-content:center;animation:drop 7s linear infinite}
+@keyframes drop{0%{top:-24px;opacity:0}8%{opacity:1}90%{opacity:1}100%{top:110%;opacity:0}}
+.layers{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.layers button{background:#24303c;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;cursor:pointer}
+.layers button.on{outline:2px solid var(--cpu)}
+pre,code{font-family:Consolas,"Cascadia Mono",monospace}
+pre{background:#0c1116;padding:12px;border-radius:8px;overflow:auto;font-size:.82rem;color:#d5e4f0}
+.grid28{display:grid;grid-template-columns:repeat(28,8px);gap:1px;width:max-content}
+.cell{width:8px;height:8px;background:#2a3540}
+.cell.on{background:#e8eef4}
+.win{outline:2px solid #e8a54b}
+.vec{display:flex;gap:3px;flex-wrap:wrap;margin-top:8px}
+.vec span{width:18px;height:18px;background:#4ea3ff;display:inline-block;border-radius:3px;font-size:9px;text-align:center;line-height:18px}
+.cols{display:flex;gap:2px;align-items:flex-end;height:88px}
+.col{width:8px;background:#314152;position:relative}
+.col.pos{background:#3dbe7a}
+.col.neg{background:#c45c5c}
+.pair{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.75rem}
+.switch{display:flex;gap:8px;margin:8px 0}
+.switch button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#24303c;color:var(--ink);cursor:pointer}
+.switch button.on{background:#1d4e89}
+.pack{display:grid;grid-template-columns:repeat(53,minmax(0,1fr));gap:1px;background:#0c1116;padding:6px;border-radius:8px}
+.p{height:28px;font-size:8px;color:#0c1116;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chain .box{background:#24303c;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
+.chain .arrow{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#121920}
+.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.note{font-size:.86rem;color:var(--muted)}
+footer{max-width:1180px;margin:0 auto 40px;padding:0 22px;color:var(--muted);font-size:.85rem}
+.pulse{display:flex;gap:8px;margin-top:8px}
+.pulse .pl{width:36px;height:36px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700}
+.scatter{position:relative;width:196px;height:196px;background:#0c1116;border:1px solid var(--line)}
+.scatter i{position:absolute;width:10px;height:10px;background:#e8a54b;opacity:.75}
+</style>
+</head>
+<body>
+<header>
+  <h1>He-100 忆阻器上的 JSCC 图像传输：真实数据流</h1>
+  <p class="sub">JSCC = 联合信源信道编码（Joint Source-Channel Coding）。本页解释板卡上 CPU（中央处理器）/ FPGA（现场可编程门阵列）/ 忆阻器 / ADC（模数转换器）的边界、每层张量形状、动态 int8/int9 量化、差分权重、tile 分块和误差传播。不修改板上程序。本机 <code>D:\JSCC\JSCC_binary_inference</code> 是另一套 NumPy 二值位平面仿真，不要和板上热写推理混为一谈。</p>
+</header>
+<nav>
+  <a href="#legend">证据标签</a>
+  <a href="#swim">总数据流</a>
+  <a href="#layers">六层网络</a>
+  <a href="#im2col">卷积展开</a>
+  <a href="#tconv">转置卷积</a>
+  <a href="#diff">差分权重</a>
+  <a href="#expand">输入展开</a>
+  <a href="#int89">int8/int9</a>
+  <a href="jscc_int9_split_compare_cn.html">int9 四种拆分</a>
+  <a href="jscc_int9_two_branches_nine_tiles_cn.html">两支路与九 tile 时序</a>
+  <a href="#timing">时序摘要</a>
+  <a href="#pack">48×105 打包</a>
+  <a href="#error">误差链路</a>
+  <a href="#health">硬件体检</a>
+</nav>
+
+<section id="legend">
+  <h2>已知 / 未知必须分开</h2>
+  <div class="legend">
+    <div class="tag v">代码已验证：板上 Python 可读到</div>
+    <div class="tag a">API 已说明：SDK 参数与返回类型</div>
+    <div class="tag i">实验推断：测量与消融，非 RTL</div>
+    <div class="tag u">尚待测量 / 厂商未公开 RTL</div>
+  </div>
+  <p class="note">厂商未公开 FPGA RTL（寄存器传输级描述）。不能声称掌握 SDK 内部每一级时序。板卡系统时钟曾慢一天：目录名 2026-09-03 的归档，笔记记为实际发生于 2026-09-04。</p>
+</section>
+
+<section id="swim">
+  <h2>1. 总数据流泳道</h2>
+  <p>一批样本在四个域往返一次（示意动画，不是示波器）。</p>
+  <div class="row">
+    <div class="lane cpu"><strong>CPU</strong><br>ARM / Python / NumPy<br>展开、量化、差分、BN、信道、PSNR
+      <div class="pkt" style="animation-delay:0s">float 特征 → int8 tile</div>
+    </div>
+    <div class="lane fpga"><strong>FPGA / SDK</strong><br>选片、expand_mode=1、积分时间、数字累加
+      <div class="pkt" style="animation-delay:1.6s">addr + it_time=5</div>
+    </div>
+    <div class="lane rram"><strong>忆阻器模拟域</strong><br>−8/+7 电导、行脉冲、列电流汇加
+      <div class="pkt" style="animation-delay:3.2s">I ∝ 脉冲 × 电导</div>
+    </div>
+    <div class="lane adc"><strong>4 位 ADC</strong><br>积分、采样保持、16 档量化 → 返回 int32 容器
+      <div class="pkt" style="animation-delay:4.8s">码字，不是 32 位精度</div>
+    </div>
+  </div>
+  <p class="note"><span class="tag v">代码已验证</span> 调度在 <code>jscc_crossbar_mvm.py</code>；<span class="tag a">API 已说明</span> <code>sdk.calculate(..., data_type=7, expand_mode=1)</code> 返回 <code>int32</code>；<span class="tag u">尚待测量</span> 积分电容、逐级时序。</p>
+</section>
+
+<section id="layers">
+  <h2>2. 六层网络卡片</h2>
+  <p>点击层名。形状来自板上 <code>jscc_dataflow_inspection.json</code>（CPU 只读检查器，理想 NumPy 后端）。</p>
+  <div class="layers" id="layerBtns"></div>
+  <div class="card" id="layerDetail"></div>
+</section>
+
+<section id="im2col">
+  <h2>3. 卷积展开（im2col）</h2>
+  <p><code>enc_conv1</code>：28×28、核 5×5、stride=2、padding=2 → 输出空间 14×14 = 196 个窗。每个窗 1×5×5 = 25 个数，故展开矩阵 <strong>196×25</strong>。逻辑 MVM 是 <strong>25→16</strong>，不是把 196 当成权重维。</p>
+  <div class="row">
+    <div class="card">
+      <div>示意：14×14 降采样网格上的一个 5×5 窗（橙框）拉成 25 维向量。</div>
+      <div class="grid28" id="grid28"></div>
+      <div class="vec" id="vec25"></div>
+      <button type="button" id="stepWin">下一个窗</button>
+    </div>
+    <div class="card">
+      <pre>PNG 28×28 uint8，784 像素，0…255
+非零约 174；零值比例 0.778061
+CPU：灰度 → float32 / 255
+网络输入 1×28×28，范围 0…1
+scale8 = max|tile_x| / 127
+q8 = clip(round(tile_x/scale8), -128, 127)
+小数精度在 CPU 的 scale8，不是固定 Q 格式</pre>
+    </div>
+  </div>
+</section>
+
+<section id="tconv">
+  <h2>4. 转置卷积：1764 / 4900 不是输出像素数</h2>
+  <p><code>dec_tconv1/2</code> 展开行数 1764 = 14×14×3×3：每个输入位置把同一个激活写进核上的 9 个“贡献槽”。<code>dec_tconv5</code> 为 4900 = 14×14×5×5。MVM 输出是每个贡献槽的部分和，CPU 再按核偏移 <strong>scatter/add</strong> 回 14×14 或 28×28。逻辑 MVM：<code>dec_tconv5</code> 是 <strong>400→1</strong>，4900×400 是样本矩阵。</p>
+  <div class="row">
+    <div class="card">
+      <div>一个输入点散射到 3×3 邻域（动画点）。</div>
+      <div class="scatter" id="scatter"></div>
+    </div>
+    <div class="card">
+      <pre>dec_tconv5 展开元素 1,960,000 = 4900×400
+九个 tile：前 8 个各 45 维，最后 40 维
+无 BN、无功率归一化，九个部分和直接进像素
+因此它是目前最敏感的一层</pre>
+    </div>
+  </div>
+</section>
+
+<section id="diff">
+  <h2>5. 差分权重</h2>
+  <p>float32 权重裁剪到 [-1,1]；|w|&gt;0.05 取 sign → {−1,0,+1}；每输出通道保存 alpha（有效权重平均幅值）。映射文件里的 0/1 是端点，不是网络权重。</p>
+  <div class="row">
+    <div class="pair"><div class="cols"><div class="col pos" style="height:70%"></div><div class="col neg" style="height:20%"></div></div>+1：正列 +7，负列 −8</div>
+    <div class="pair"><div class="cols"><div class="col pos" style="height:20%"></div><div class="col neg" style="height:70%"></div></div>−1：正列 −8，负列 +7</div>
+    <div class="pair"><div class="cols"><div class="col pos" style="height:20%"></div><div class="col neg" style="height:20%"></div></div>0：两列相同，差分为 0</div>
+  </div>
+  <p class="note">读回 −8/+7 做 NumPy 预测时差分除以 15。实时 <code>calculate()</code> 路径 <code>SDK_OUTPUT_DIVISOR=1.0</code>，不再除 15。<span class="tag v">代码已验证</span></p>
+</section>
+
+<section id="expand">
+  <h2>6. 输入展开 expand_mode=1</h2>
+  <p>整数幅值由 SDK/FPGA 展开。厂商 FashionMNIST 参考把整数展开成若干 <strong>−1/0/+1</strong> 脉冲平面并数字累加。当前加速 SDK 的 RTL 不可见，不要画成“普通二进制 8 根线同时输入”。</p>
+  <div>示例：+3、−2、0 的示意脉冲平面（不是实测波形）。</div>
+  <div id="expandDemo"></div>
+  <p class="note"><span class="tag a">API 已说明</span> <code>expand_mode=1</code>；<span class="tag u">尚待测量</span> 硬件加速器内部脉冲个数与时序。</p>
+</section>
+
+<section id="int89">
+  <h2>7. int8 / int9 开关</h2>
+  <div class="switch">
+    <button type="button" class="on" id="btn8">原生 int8</button>
+    <button type="button" id="btn9">LSB 残差 int9</button>
+  </div>
+  <pre id="intText"></pre>
+  <p>为利用 ADC 范围，残差支路输入 <code>127×r</code>。两项 MVM 都走真实 <code>data_type=7</code>，CPU 只做数字重组。热写 A/B/A 并不稳定优于 int8，故这是<strong>物理上可行、工程上未稳定</strong>。</p>
+  <table>
+    <thead><tr><th>实验（笔记，板卡目录日期可能慢一天）</th><th>PSNR / dB</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>int8 热写最高（归档 JSCC_20260902_033127_662649）</td><td>25.160993</td><td>实验推断：主路径成功点</td></tr>
+      <tr><td>只读夹心 int9 / int8 / int9</td><td>24.885 / 24.517 / 25.109</td><td>两次 int9 超过同状态 int8</td></tr>
+      <tr><td>热写 A/B/A（未专属校准）</td><td>24.769 / 25.505 / 24.470</td><td>int9 平均低于 int8</td></tr>
+      <tr><td>int9 专属校准后再夹心</td><td>24.550 / 23.994 / 23.767</td><td>第一枪好，第二枪跌</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="pack">
+  <h2>8. 48×105 权重打包</h2>
+  <p>SDK 可寻址阵列 576×128。JSCC 只用每片 <code>[0,0,48,105]</code>。Encoder → chip 1，Decoder → chip 0。超宽逻辑输入拆 tile，复用物理行 0…47，换列。</p>
+  <h3>Encoder chip 1</h3>
+  <div class="pack" id="encPack"></div>
+  <h3>Decoder chip 0</h3>
+  <div class="pack" id="decPack"></div>
+  <p class="note">色块按差分对列区间；未使用列留空。地址来自 <code>row_column_access_plan.json</code>。</p>
+</section>
+
+<section id="error">
+  <h2>9. 误差链路</h2>
+  <div class="chain">
+    <span class="box">编程误差</span><span class="arrow">→</span>
+    <span class="box">弛豫 / 漂移</span><span class="arrow">→</span>
+    <span class="box">真实电导</span><span class="arrow">→</span>
+    <span class="box">列电流</span><span class="arrow">→</span>
+    <span class="box">积分 it_time</span><span class="arrow">→</span>
+    <span class="box">4 位 ADC</span><span class="arrow">→</span>
+    <span class="box">tile / seg_h 累加</span><span class="arrow">→</span>
+    <span class="box">固定 BN / clip</span><span class="arrow">→</span>
+    <span class="box">PSNR</span>
+  </div>
+  <p>BatchNorm 用训练时保存的 running_mean / var / weight / bias，推理时<strong>固定</strong>，不是在线自动校准。5 次平均压随机读噪声，压不住各 tile 不同的增益。消融：只把 <code>dec_tconv5</code> 换成理想 NumPy，约 16 dB → 约 24.91 dB。<span class="tag i">实验推断</span></p>
+  <p>int8 的 <code>dec_tconv5</code> 九个 slope（文件 <code>dec_tconv5_tile_calibration_seg16.json</code>）：0.625, 0.734, 0.629, 0.621, 0.675, 0.738, 0.728, 0.645, 0.696。int9 专属斜率约 0.73–0.81，不能套用 int8 校准。</p>
+</section>
+
+<section id="health">
+  <h2>10. 硬件体检面板原型</h2>
+  <p>字段是体检清单，不是本次实时读数。校准参数是特定物理状态的证书，不是永久网络常数。</p>
+  <div class="health">
+    <div class="card"><h3>权重</h3>错误单元、错误差分对、连续差分误差、权重批次、写后时间</div>
+    <div class="card"><h3>输入</h3>每层/tile 的 min / max / RMS / 零值率 / scale / 量化误差</div>
+    <div class="card"><h3>ADC</h3>原始码范围、边界命中率、直方图、是否饱和（4 位，不是 8/32 位）</div>
+    <div class="card"><h3>MVM</h3>理想 / 读回预测 / 真实硬件：相关、斜率、偏置、MAE、RMSE</div>
+    <div class="card"><h3>时间</h3>写后 0 / 5 / 30 / 120 分钟重复读取与 MVM</div>
+    <div class="card"><h3>网络</h3>每层误差、逐层消融、最终 PSNR / SSIM / MSE</div>
+    <div class="card"><h3>重复性</h3>均值、标准差、最差值、运行顺序</div>
+  </div>
+</section>
+
+<section id="timing">
+  <h2>时序摘要：两支路 ≠ 九个 tile</h2>
+  <p>完整动画在 <a href="jscc_int9_two_branches_nine_tiles_cn.html">jscc_int9_two_branches_nine_tiles_cn.html</a>（交接 <code>codex_to_cursor/02_*.md</code>）。</p>
+  <ul>
+    <li>int9 只有 <strong>q8 主体</strong> 与 <strong>最低位残差 r</strong> 两条 <code>calculate()</code>，不是 9 路。<span class="tag v">代码已验证</span></li>
+    <li>9 指 <code>dec_tconv5</code> 把 400 维切成 8×45+40 个空间 tile；软件按 tile → 分段 → batch → 支路串行发起。<span class="tag v">代码已验证</span></li>
+    <li>单次调用内部：多行×电导、同列电流求和，是阵列并行。不要画未公开的 FPGA 流水线。<span class="tag u">RTL 待验证</span></li>
+    <li>九 tile 复用物理行 0…44，不能因列不同而同时喂不同输入切片。<span class="tag v">代码已验证</span></li>
+    <li>近似调用量 9×3×20：int8 ≈540，int9 ≈1080，不是内部脉冲数。<span class="tag i">乘积近似</span></li>
+    <li>tile 0 主体重复信噪比约 4.455 dB；不得声称 int9 已稳定优于 int8。<span class="tag i">实验推断</span></li>
+  </ul>
+</section>
+
+<section>
+  <h2>一层 tile 如何执行 MVM</h2>
+  <ol>
+    <li>CPU 从浮点展开矩阵切 tile。</li>
+    <li>动态尺度，生成连续内存 <code>np.int8[sample_count, row_count]</code>。</li>
+    <li>输入维大于 <code>seg_h</code> 再分段。分层：enc_conv1=4，enc_conv2=8，enc_conv5=6，dec_tconv5=16；其余 Encoder 6、Decoder 16。</li>
+    <li>每批最多 256 样本，调用 <code>calculate(q, addr=[row0,col0,height,width], it_time=5, data_type=7, expand_mode=1)</code>。</li>
+    <li>相邻正负列相减，分段与 tile 累加，乘回输入尺度；int9 再按位权重组。</li>
+    <li>乘 alpha、加 bias、固定 BN（若有）；<code>dec_tconv5</code> 再逐 tile 线性校准后累加。</li>
+  </ol>
+</section>
+
+<footer>
+  板上只读核对：<code>/root/He-100_Demo/Simple_MVM/JSCC_binary_inference</code> 中
+  <code>jscc_hot_program_inference.py</code>、<code>jscc_crossbar_mvm.py</code>、<code>he100_hardware_contract.py</code>、
+  <code>inspect_jscc_dataflow.py</code>、<code>jscc_dataflow_inspection.json</code>、<code>jscc_hot_int9_lsb_residual.py</code>、
+  <code>int9_lsb_dec5_calibration.py</code>、<code>row_column_access_plan.json</code>。
+  厂商参考：<code>FashionMNIST/He100_utils.py</code> 中 input_expanded 元素为 ±1/0。
+  未在板上改任何一个文件。数字可追溯到检查 JSON 与桌面笔记；PSNR 表来自实验记录而非“今日新测”。
+</footer>
+
+<script>
+const LAYERS = {
+  enc_conv1:{title:"编码器卷积1", chip:"chip 1", kind:"卷积",
+    feat:"输入 1×28×28", w:"16×1×5×5", unf:"196×25", mvm:"25 → 16", tiles:"1",
+    post:"alpha、bias、固定 BatchNorm", seg:"seg_h=4",
+    extra:"int8 tile0 scale=0.007874（max=1 → 127）"},
+  enc_conv2:{title:"编码器卷积2", chip:"chip 1", kind:"卷积",
+    feat:"16×14×14 → 10×14×14", w:"10×16×3×3", unf:"196×144", mvm:"144 → 10", tiles:"3（各最多48维）",
+    post:"alpha、bias、固定 BatchNorm", seg:"seg_h=8",
+    extra:"三 tile 的 int8 scale 各不相同（约 0.0426 / 0.0467 / 0.0418）"},
+  enc_conv5:{title:"编码器卷积5", chip:"chip 1", kind:"卷积",
+    feat:"输出 2×14×14，392 个潜变量", w:"2×10×3×3", unf:"196×90", mvm:"90 → 2", tiles:"2",
+    post:"alpha、bias；无 BN；随后整图 RMS 功率归一化", seg:"seg_h=6",
+    extra:"信道在 CPU：归一化后加 19 dB AWGN，种子 20260901"},
+  dec_tconv1:{title:"解码器转置卷积1", chip:"chip 0", kind:"转置卷积",
+    feat:"输入 2×14×14 → 10×14×14", w:"2×10×3×3（按 tconv 存）", unf:"1764×18", mvm:"18 → 10", tiles:"1",
+    post:"scatter/add；alpha、bias、固定 BN", seg:"默认 Decoder 16，本层高 18 故一次可覆盖",
+    extra:"展开零值率约 0.889（核槽稀疏）"},
+  dec_tconv2:{title:"解码器转置卷积2", chip:"chip 0", kind:"转置卷积",
+    feat:"10×14×14 → 16×14×14", w:"10×16×3×3", unf:"1764×90", mvm:"90 → 16", tiles:"2×45维",
+    post:"scatter/add；alpha、bias、固定 BN", seg:"tile 高 45，内部仍按层/角色分段",
+    extra:"BN 后幅度被压到约 ±0.14，进入最后一层"},
+  dec_tconv5:{title:"解码器转置卷积5", chip:"chip 0", kind:"转置卷积",
+    feat:"16×14×14 → 1×28×28", w:"16×1×5×5", unf:"4900×400", mvm:"400 → 1", tiles:"9（8×45 + 40）",
+    post:"scatter/add/crop；alpha、bias；无 BN；clip 到 [0,1]", seg:"seg_h=16",
+    extra:"展开 1,960,000 个数；零值率 0.96；最敏感层"}
+};
+const btns = document.getElementById("layerBtns");
+const detail = document.getElementById("layerDetail");
+Object.keys(LAYERS).forEach((k,i)=>{
+  const b=document.createElement("button");
+  b.textContent=k;
+  b.onclick=()=>showLayer(k,b);
+  btns.appendChild(b);
+  if(i===0) showLayer(k,b);
+});
+function showLayer(k,b){
+  [...btns.children].forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");
+  const L=LAYERS[k];
+  detail.innerHTML = `<h3>${L.title}（${L.chip}）</h3>
+  <p>${L.kind}。${L.feat}</p>
+  <pre>权重 ${L.w}
+展开 ${L.unf}
+逻辑 MVM ${L.mvm}
+tile ${L.tiles}
+${L.seg}
+后处理：${L.post}
+${L.extra}</pre>`;
+}
+
+const grid=document.getElementById("grid28");
+const vec=document.getElementById("vec25");
+let win=0;
+function paintWin(){
+  grid.innerHTML="";
+  const ox=(win%14)*2, oy=((win/14)|0)*2;
+  for(let y=0;y<28;y++) for(let x=0;x<28;x++){
+    const d=document.createElement("div");
+    d.className="cell"+(((x-14)*(x-14)+(y-14)*(y-14)<80)?" on":"");
+    if(x>=ox&&x<ox+5&&y>=oy&&y<oy+5) d.classList.add("win");
+    grid.appendChild(d);
+  }
+  vec.innerHTML="";
+  for(let i=0;i<25;i++){const s=document.createElement("span");s.textContent=i;vec.appendChild(s);}
+}
+paintWin();
+document.getElementById("stepWin").onclick=()=>{win=(win+1)%196;paintWin();};
+
+const sc=document.getElementById("scatter");
+function scatterAnim(){
+  sc.innerHTML="";
+  const t=Date.now()/400;
+  const cx=90,cy=90;
+  for(let ky=0;ky<3;ky++) for(let kx=0;kx<3;kx++){
+    const i=document.createElement("i");
+    const ph=(Math.sin(t+kx+ky)+1)/2;
+    i.style.left=(cx+kx*18-10)+"px";
+    i.style.top=(cy+ky*18-10)+"px";
+    i.style.opacity=0.3+0.7*ph;
+    sc.appendChild(i);
+  }
+  requestAnimationFrame(scatterAnim);
+}
+scatterAnim();
+
+function expandDemo(){
+  const host=document.getElementById("expandDemo");
+  const vals=[3,-2,0];
+  vals.forEach(v=>{
+    const row=document.createElement("div");
+    row.className="pulse";
+    row.appendChild(Object.assign(document.createElement("div"),{textContent:"输入 "+v}));
+    const n=Math.abs(v);
+    const s=Math.sign(v)||0;
+    for(let i=0;i<4;i++){
+      const pl=document.createElement("div");
+      pl.className="pl";
+      const bit=(i<n)?s:0;
+      pl.textContent=bit>0?"+1":bit<0?"-1":"0";
+      pl.style.background=bit>0?"#3dbe7a":bit<0?"#c45c5c":"#314152";
+      row.appendChild(pl);
+    }
+    host.appendChild(row);
+  });
+}
+expandDemo();
+
+const t8=`scale8 = M/127
+q8 = clip(round(x/scale8), -128, 127)
+一次 calculate(q8, data_type=7)
+Y = scale8 * H(q8)   （SDK_OUTPUT_DIVISOR=1）
+enc_conv1 上 M=1 → scale8=1/127≈0.007874`;
+const t9=`scale9 = M/255
+q9 = clip(round(x/scale9), -256, 255)
+q9 = 2*q8 + r,  r∈{-1,0,+1}
+第二支路输入 127*r
+Y9 = scale9 * (2*H(q8) + H(127 r)/127)
+代码：place_value 分别为 2 与 1/127`;
+const intText=document.getElementById("intText");
+intText.textContent=t8;
+document.getElementById("btn8").onclick=function(){this.classList.add("on");document.getElementById("btn9").classList.remove("on");intText.textContent=t8;};
+document.getElementById("btn9").onclick=function(){this.classList.add("on");document.getElementById("btn8").classList.remove("on");intText.textContent=t9;};
+
+function pack(el, segs){
+  for(let c=0;c<105;c+=2){
+    const d=document.createElement("div");
+    d.className="p";
+    const hit=segs.find(s=>c>=s.a&&c<=s.b);
+    d.style.background=hit?hit.color:"#1b242e";
+    d.style.color=hit?"#111":"#556";
+    d.textContent=hit&&c===hit.a?hit.name:"";
+    d.title="列 "+c+"-"+(c+1)+(hit?(" "+hit.name):" 未用");
+    el.appendChild(d);
+  }
+}
+pack(document.getElementById("encPack"),[
+  {a:0,b:31,name:"c1",color:"#7ad3a0"},
+  {a:32,b:51,name:"c2t0",color:"#4ea3ff"},
+  {a:52,b:71,name:"c2t1",color:"#6bb6ff"},
+  {a:72,b:91,name:"c2t2",color:"#8cc8ff"},
+  {a:92,b:95,name:"c5t0",color:"#e8a54b"},
+  {a:96,b:99,name:"c5t1",color:"#f0c07a"}
+]);
+pack(document.getElementById("decPack"),[
+  {a:0,b:19,name:"t1",color:"#7ad3a0"},
+  {a:20,b:51,name:"t2#0",color:"#4ea3ff"},
+  {a:52,b:83,name:"t2#1",color:"#8cc8ff"},
+  {a:84,b:99,name:"t5 0-7",color:"#e8a54b"},
+  {a:100,b:101,name:"t5#8",color:"#d67ad3"}
+]);
+</script>
+</body>
+</html>

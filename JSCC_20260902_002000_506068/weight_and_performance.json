@@ -1,0 +1,9 @@
+{
+  "timestamp": "20260902_002000_506068",
+  "metrics": {
+    "psnr_db": 24.76358137177605,
+    "ssim": 0.9033780843195282,
+    "mse": 0.003339195625856832
+  },
+  "source_output": "/root/He-100_Demo/Simple_MVM/JSCC_binary_inference/jscc_hot_dec5_calibrated_repeat"
+}

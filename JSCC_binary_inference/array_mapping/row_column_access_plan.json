@@ -1,0 +1,850 @@
+{
+  "index_base": 0,
+  "note": "Mapped cells contain only 0/1; unused cells remain NaN; coordinates are 0-based inclusive ranges.",
+  "mapped_state_values": [
+    0,
+    1
+  ],
+  "unused_cell_value": "NaN",
+  "encoder": [
+    {
+      "layer": "enc_conv1",
+      "tile": 0,
+      "logical_input_rows": [
+        0,
+        24
+      ],
+      "physical_input_rows": [
+        0,
+        24
+      ],
+      "read_columns": [
+        0,
+        31
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 0,
+          "negative_column": 1
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 2,
+          "negative_column": 3
+        },
+        {
+          "output_channel": 2,
+          "positive_column": 4,
+          "negative_column": 5
+        },
+        {
+          "output_channel": 3,
+          "positive_column": 6,
+          "negative_column": 7
+        },
+        {
+          "output_channel": 4,
+          "positive_column": 8,
+          "negative_column": 9
+        },
+        {
+          "output_channel": 5,
+          "positive_column": 10,
+          "negative_column": 11
+        },
+        {
+          "output_channel": 6,
+          "positive_column": 12,
+          "negative_column": 13
+        },
+        {
+          "output_channel": 7,
+          "positive_column": 14,
+          "negative_column": 15
+        },
+        {
+          "output_channel": 8,
+          "positive_column": 16,
+          "negative_column": 17
+        },
+        {
+          "output_channel": 9,
+          "positive_column": 18,
+          "negative_column": 19
+        },
+        {
+          "output_channel": 10,
+          "positive_column": 20,
+          "negative_column": 21
+        },
+        {
+          "output_channel": 11,
+          "positive_column": 22,
+          "negative_column": 23
+        },
+        {
+          "output_channel": 12,
+          "positive_column": 24,
+          "negative_column": 25
+        },
+        {
+          "output_channel": 13,
+          "positive_column": 26,
+          "negative_column": 27
+        },
+        {
+          "output_channel": 14,
+          "positive_column": 28,
+          "negative_column": 29
+        },
+        {
+          "output_channel": 15,
+          "positive_column": 30,
+          "negative_column": 31
+        }
+      ]
+    },
+    {
+      "layer": "enc_conv2",
+      "tile": 0,
+      "logical_input_rows": [
+        0,
+        47
+      ],
+      "physical_input_rows": [
+        0,
+        47
+      ],
+      "read_columns": [
+        32,
+        51
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 32,
+          "negative_column": 33
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 34,
+          "negative_column": 35
+        },
+        {
+          "output_channel": 2,
+          "positive_column": 36,
+          "negative_column": 37
+        },
+        {
+          "output_channel": 3,
+          "positive_column": 38,
+          "negative_column": 39
+        },
+        {
+          "output_channel": 4,
+          "positive_column": 40,
+          "negative_column": 41
+        },
+        {
+          "output_channel": 5,
+          "positive_column": 42,
+          "negative_column": 43
+        },
+        {
+          "output_channel": 6,
+          "positive_column": 44,
+          "negative_column": 45
+        },
+        {
+          "output_channel": 7,
+          "positive_column": 46,
+          "negative_column": 47
+        },
+        {
+          "output_channel": 8,
+          "positive_column": 48,
+          "negative_column": 49
+        },
+        {
+          "output_channel": 9,
+          "positive_column": 50,
+          "negative_column": 51
+        }
+      ]
+    },
+    {
+      "layer": "enc_conv2",
+      "tile": 1,
+      "logical_input_rows": [
+        48,
+        95
+      ],
+      "physical_input_rows": [
+        0,
+        47
+      ],
+      "read_columns": [
+        52,
+        71
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 52,
+          "negative_column": 53
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 54,
+          "negative_column": 55
+        },
+        {
+          "output_channel": 2,
+          "positive_column": 56,
+          "negative_column": 57
+        },
+        {
+          "output_channel": 3,
+          "positive_column": 58,
+          "negative_column": 59
+        },
+        {
+          "output_channel": 4,
+          "positive_column": 60,
+          "negative_column": 61
+        },
+        {
+          "output_channel": 5,
+          "positive_column": 62,
+          "negative_column": 63
+        },
+        {
+          "output_channel": 6,
+          "positive_column": 64,
+          "negative_column": 65
+        },
+        {
+          "output_channel": 7,
+          "positive_column": 66,
+          "negative_column": 67
+        },
+        {
+          "output_channel": 8,
+          "positive_column": 68,
+          "negative_column": 69
+        },
+        {
+          "output_channel": 9,
+          "positive_column": 70,
+          "negative_column": 71
+        }
+      ]
+    },
+    {
+      "layer": "enc_conv2",
+      "tile": 2,
+      "logical_input_rows": [
+        96,
+        143
+      ],
+      "physical_input_rows": [
+        0,
+        47
+      ],
+      "read_columns": [
+        72,
+        91
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 72,
+          "negative_column": 73
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 74,
+          "negative_column": 75
+        },
+        {
+          "output_channel": 2,
+          "positive_column": 76,
+          "negative_column": 77
+        },
+        {
+          "output_channel": 3,
+          "positive_column": 78,
+          "negative_column": 79
+        },
+        {
+          "output_channel": 4,
+          "positive_column": 80,
+          "negative_column": 81
+        },
+        {
+          "output_channel": 5,
+          "positive_column": 82,
+          "negative_column": 83
+        },
+        {
+          "output_channel": 6,
+          "positive_column": 84,
+          "negative_column": 85
+        },
+        {
+          "output_channel": 7,
+          "positive_column": 86,
+          "negative_column": 87
+        },
+        {
+          "output_channel": 8,
+          "positive_column": 88,
+          "negative_column": 89
+        },
+        {
+          "output_channel": 9,
+          "positive_column": 90,
+          "negative_column": 91
+        }
+      ]
+    },
+    {
+      "layer": "enc_conv5",
+      "tile": 0,
+      "logical_input_rows": [
+        0,
+        44
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        92,
+        95
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 92,
+          "negative_column": 93
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 94,
+          "negative_column": 95
+        }
+      ]
+    },
+    {
+      "layer": "enc_conv5",
+      "tile": 1,
+      "logical_input_rows": [
+        45,
+        89
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        96,
+        99
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 96,
+          "negative_column": 97
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 98,
+          "negative_column": 99
+        }
+      ]
+    }
+  ],
+  "decoder": [
+    {
+      "layer": "dec_tconv1",
+      "tile": 0,
+      "logical_input_rows": [
+        0,
+        17
+      ],
+      "physical_input_rows": [
+        0,
+        17
+      ],
+      "read_columns": [
+        0,
+        19
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 0,
+          "negative_column": 1
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 2,
+          "negative_column": 3
+        },
+        {
+          "output_channel": 2,
+          "positive_column": 4,
+          "negative_column": 5
+        },
+        {
+          "output_channel": 3,
+          "positive_column": 6,
+          "negative_column": 7
+        },
+        {
+          "output_channel": 4,
+          "positive_column": 8,
+          "negative_column": 9
+        },
+        {
+          "output_channel": 5,
+          "positive_column": 10,
+          "negative_column": 11
+        },
+        {
+          "output_channel": 6,
+          "positive_column": 12,
+          "negative_column": 13
+        },
+        {
+          "output_channel": 7,
+          "positive_column": 14,
+          "negative_column": 15
+        },
+        {
+          "output_channel": 8,
+          "positive_column": 16,
+          "negative_column": 17
+        },
+        {
+          "output_channel": 9,
+          "positive_column": 18,
+          "negative_column": 19
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv2",
+      "tile": 0,
+      "logical_input_rows": [
+        0,
+        44
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        20,
+        51
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 20,
+          "negative_column": 21
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 22,
+          "negative_column": 23
+        },
+        {
+          "output_channel": 2,
+          "positive_column": 24,
+          "negative_column": 25
+        },
+        {
+          "output_channel": 3,
+          "positive_column": 26,
+          "negative_column": 27
+        },
+        {
+          "output_channel": 4,
+          "positive_column": 28,
+          "negative_column": 29
+        },
+        {
+          "output_channel": 5,
+          "positive_column": 30,
+          "negative_column": 31
+        },
+        {
+          "output_channel": 6,
+          "positive_column": 32,
+          "negative_column": 33
+        },
+        {
+          "output_channel": 7,
+          "positive_column": 34,
+          "negative_column": 35
+        },
+        {
+          "output_channel": 8,
+          "positive_column": 36,
+          "negative_column": 37
+        },
+        {
+          "output_channel": 9,
+          "positive_column": 38,
+          "negative_column": 39
+        },
+        {
+          "output_channel": 10,
+          "positive_column": 40,
+          "negative_column": 41
+        },
+        {
+          "output_channel": 11,
+          "positive_column": 42,
+          "negative_column": 43
+        },
+        {
+          "output_channel": 12,
+          "positive_column": 44,
+          "negative_column": 45
+        },
+        {
+          "output_channel": 13,
+          "positive_column": 46,
+          "negative_column": 47
+        },
+        {
+          "output_channel": 14,
+          "positive_column": 48,
+          "negative_column": 49
+        },
+        {
+          "output_channel": 15,
+          "positive_column": 50,
+          "negative_column": 51
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv2",
+      "tile": 1,
+      "logical_input_rows": [
+        45,
+        89
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        52,
+        83
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 52,
+          "negative_column": 53
+        },
+        {
+          "output_channel": 1,
+          "positive_column": 54,
+          "negative_column": 55
+        },
+        {
+          "output_channel": 2,
+          "positive_column": 56,
+          "negative_column": 57
+        },
+        {
+          "output_channel": 3,
+          "positive_column": 58,
+          "negative_column": 59
+        },
+        {
+          "output_channel": 4,
+          "positive_column": 60,
+          "negative_column": 61
+        },
+        {
+          "output_channel": 5,
+          "positive_column": 62,
+          "negative_column": 63
+        },
+        {
+          "output_channel": 6,
+          "positive_column": 64,
+          "negative_column": 65
+        },
+        {
+          "output_channel": 7,
+          "positive_column": 66,
+          "negative_column": 67
+        },
+        {
+          "output_channel": 8,
+          "positive_column": 68,
+          "negative_column": 69
+        },
+        {
+          "output_channel": 9,
+          "positive_column": 70,
+          "negative_column": 71
+        },
+        {
+          "output_channel": 10,
+          "positive_column": 72,
+          "negative_column": 73
+        },
+        {
+          "output_channel": 11,
+          "positive_column": 74,
+          "negative_column": 75
+        },
+        {
+          "output_channel": 12,
+          "positive_column": 76,
+          "negative_column": 77
+        },
+        {
+          "output_channel": 13,
+          "positive_column": 78,
+          "negative_column": 79
+        },
+        {
+          "output_channel": 14,
+          "positive_column": 80,
+          "negative_column": 81
+        },
+        {
+          "output_channel": 15,
+          "positive_column": 82,
+          "negative_column": 83
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 0,
+      "logical_input_rows": [
+        0,
+        44
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        84,
+        85
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 84,
+          "negative_column": 85
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 1,
+      "logical_input_rows": [
+        45,
+        89
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        86,
+        87
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 86,
+          "negative_column": 87
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 2,
+      "logical_input_rows": [
+        90,
+        134
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        88,
+        89
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 88,
+          "negative_column": 89
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 3,
+      "logical_input_rows": [
+        135,
+        179
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        90,
+        91
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 90,
+          "negative_column": 91
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 4,
+      "logical_input_rows": [
+        180,
+        224
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        92,
+        93
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 92,
+          "negative_column": 93
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 5,
+      "logical_input_rows": [
+        225,
+        269
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        94,
+        95
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 94,
+          "negative_column": 95
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 6,
+      "logical_input_rows": [
+        270,
+        314
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        96,
+        97
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 96,
+          "negative_column": 97
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 7,
+      "logical_input_rows": [
+        315,
+        359
+      ],
+      "physical_input_rows": [
+        0,
+        44
+      ],
+      "read_columns": [
+        98,
+        99
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 98,
+          "negative_column": 99
+        }
+      ]
+    },
+    {
+      "layer": "dec_tconv5",
+      "tile": 8,
+      "logical_input_rows": [
+        360,
+        399
+      ],
+      "physical_input_rows": [
+        0,
+        39
+      ],
+      "read_columns": [
+        100,
+        101
+      ],
+      "column_pairs": [
+        {
+          "output_channel": 0,
+          "positive_column": 100,
+          "negative_column": 101
+        }
+      ]
+    }
+  ],
+  "encoder_used_columns": [
+    0,
+    99
+  ],
+  "decoder_used_columns": [
+    0,
+    101
+  ]
+}

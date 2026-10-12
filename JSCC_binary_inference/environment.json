@@ -1,0 +1,7 @@
+{
+  "tested_os": "Windows 11 64-bit",
+  "python": "3.12.4",
+  "numpy": "1.26.4",
+  "Pillow": "10.3.0",
+  "requires_pytorch": false
+}

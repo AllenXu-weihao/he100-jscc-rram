@@ -1,0 +1,33 @@
+{
+  "role": "encoder",
+  "prog_cycle": 240,
+  "write_api": "set_weight_int4",
+  "logical_mapping": {
+    "0": -8,
+    "1": 7
+  },
+  "differential_scale": 15,
+  "used_cells": 4040,
+  "wrong_cells": 103,
+  "cell_error_rate": 0.025495049504950493,
+  "used_differential_pairs": 2020,
+  "wrong_differential_pairs": 103,
+  "differential_pair_error_rate": 0.05099009900990099,
+  "readback_metadata": {
+    "role": "encoder",
+    "chip_id": 1,
+    "addr": [
+      0,
+      0,
+      48,
+      105
+    ],
+    "dtype": "int8",
+    "shape": [
+      48,
+      105
+    ],
+    "min": -8,
+    "max": 7
+  }
+}

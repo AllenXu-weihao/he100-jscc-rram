@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>He-100 int9 四种拆分对照（离线）</title>
+<style>
+:root{
+  --bg:#0f1419;--panel:#1a222c;--ink:#e8eef4;--muted:#9aacbb;
+  --cpu:#4ea3ff;--fpga:#7ad3a0;--rram:#e8a54b;--adc:#d67ad3;
+  --good:#3dbe7a;--bad:#c45c5c;--line:#2c3947;--hi:#1d4e89;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+a{color:var(--cpu)}
+header,nav,section,footer{max-width:1180px;margin-left:auto;margin-right:auto}
+header{padding:28px 28px 12px}
+h1{font-size:1.65rem;margin:0 0 8px}
+.sub{color:var(--muted);max-width:86ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;padding:8px 28px 20px}
+nav a{background:#24303c;color:var(--ink);text-decoration:none;padding:6px 10px;border-radius:6px;font-size:.85rem}
+section{margin:0 auto 24px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px}
+h2{margin:0 0 12px;font-size:1.2rem}
+h3{margin:14px 0 8px;font-size:1.02rem}
+.note{font-size:.86rem;color:var(--muted)}
+.tag{font-size:.78rem;padding:2px 8px;border-radius:999px;border:1px solid transparent;margin-right:6px}
+.tag.v{background:#163526;color:#9ae6b8;border-color:#2f6b4a}
+.tag.i{background:#3a2a12;color:#f3d19a;border-color:#8a6a2e}
+.tag.u{background:#3a1616;color:#f0a0a0;border-color:#8a3a3a}
+table{width:100%;border-collapse:collapse;font-size:.85rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+th{background:#121920}
+pre,code{font-family:Consolas,"Cascadia Mono",monospace}
+pre{background:#0c1116;padding:12px;border-radius:8px;overflow:auto;font-size:.82rem;color:#d5e4f0}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.card{background:#121920;border:1px solid var(--line);border-radius:10px;padding:12px}
+.card.on{outline:2px solid var(--cpu)}
+.card.warn{outline:2px solid var(--rram)}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.modes button{padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:#24303c;color:var(--ink);cursor:pointer}
+.modes button.on{background:var(--hi)}
+input[type=range]{width:min(100%,520px)}
+.barwrap{height:18px;background:#0c1116;border-radius:9px;position:relative;overflow:hidden;border:1px solid var(--line)}
+.barfill{position:absolute;top:0;bottom:0;background:var(--cpu);opacity:.85}
+.paircall{display:flex;gap:8px;margin-top:8px}
+.call{flex:1;background:#0c1116;border-radius:8px;padding:8px;font-size:.82rem;border:1px solid var(--line)}
+.call b{display:block;color:var(--muted);font-weight:500;margin-bottom:4px}
+.chart{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;align-items:center}
+.hbar{height:22px;background:#0c1116;border-radius:4px;position:relative;border:1px solid var(--line)}
+.hbar>i{display:block;height:100%;border-radius:3px}
+.hbar .m{background:#4ea3ff}
+.hbar .c{background:#7ad3a0;position:absolute;top:0;opacity:.55}
+.legend{display:flex;gap:16px;font-size:.82rem;color:var(--muted);margin:8px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}
+.timeline{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.tl{flex:1;min-width:140px;background:#121920;border:1px solid var(--line);border-radius:8px;padding:10px}
+.tl.win{border-color:#2f6b4a}
+.tl.lose{border-color:#8a3a3a}
+.eq{font-size:1.05rem;letter-spacing:.02em}
+footer{padding:0 22px 40px;color:var(--muted);font-size:.85rem}
+.pulse{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.pl{min-width:28px;height:28px;padding:0 6px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:.75rem;background:#24303c}
+.pl.hi{background:#1d4e89}
+.pl.lo{background:#3a2a12}
+</style>
+</head>
+<body>
+<header>
+  <h1>int9 不是一次原生计算：四种拆分怎么把一位变成两次阵列调用</h1>
+  <p class="sub">He-100 SDK 公开接口最高是有符号 int8（<code>data_type=7</code>，范围 [−128, 127]）。所谓硬件 int9 是把同一个动态量化码 <code>q9∈[−256, 255]</code> 拆成两次 <code>calculate()</code>，CPU 再按位权重组。本页只对照拆分方法，不修改板上程序。上一页总数据流：<a href="jscc_rram_dataflow_cn.html">jscc_rram_dataflow_cn.html</a>。</p>
+</header>
+<nav>
+  <a href="#why">为何要拆</a>
+  <a href="#live">同一 q9</a>
+  <a href="#four">四方案</a>
+  <a href="#error">误差放大</a>
+  <a href="#psnr">同期 PSNR</a>
+  <a href="#aba">LSB 夹心</a>
+  <a href="#dont">不要混比</a>
+</nav>
+
+<section id="why">
+  <h2>同一实数范围，步长减半；阵列仍只能吃 int8</h2>
+  <p>每个 tile 先取 <code>M = max|x|</code>。int8 用 <code>scale8 = M/127</code>；int9 用 <code>scale9 = M/255</code>。理想 CPU 乘法里，量化台阶大约减半。板上并没有原生 int9 累加器：第二次调用是<strong>另一次</strong>模拟积分与 4 位 ADC（模数转换器）采样，不是同一累加器里的第九拍。<span class="tag v">代码证实</span><span class="tag i">实验推断</span></p>
+  <pre>q9 = clip(round(tile_x / (M/255)), -256, 255)
+Y  = scale9 * (place0 * H(digit0) + place1 * H(digit1) [+ 数字补偿])</pre>
+  <p class="note">H(·) 是真实忆阻器 <code>calculate</code>。源：<code>jscc_crossbar_mvm.py</code> 中 <code>int9_split_mode</code>。</p>
+</section>
+
+<section id="live">
+  <h2>同一整数 q9，四种拆法各送什么进阵列</h2>
+  <p>拖动或点预设。拆法与板上 <code>jscc_crossbar_mvm.py</code> 一致：<code>trunc</code> 朝零；radix16 / int5-int4 用向 −∞ 的整除。</p>
+  <p>
+    <label>有符号 int9 码值 q9 = <strong id="qShow">200</strong></label><br>
+    <input id="qRange" type="range" min="-256" max="255" value="200">
+  </p>
+  <div class="modes" id="presets"></div>
+  <p>当前对照方案：<strong id="modeName">lsb-residual</strong></p>
+  <div class="modes" id="modeBtns"></div>
+  <div class="grid4" id="fourLive"></div>
+  <p class="note" id="reconNote"></p>
+</section>
+
+<section id="four">
+  <h2>四条公式在比什么</h2>
+  <table>
+    <thead>
+      <tr><th>模式</th><th>恒等式</th><th>两次输入</th><th>位权</th><th>SDK 类型</th><th>设计意图</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>radix16</code></td>
+        <td>q9 = L + 16H</td>
+        <td>L∈[−8,7]，H∈[−16,16]</td>
+        <td>1 与 16</td>
+        <td>两次 7（int8）</td>
+        <td>按 16 进制切位。两支路都只用了 int8 的一小段动态范围。</td>
+      </tr>
+      <tr>
+        <td><code>extra-bit</code></td>
+        <td>q9 = B + 128E</td>
+        <td>B 满 int8，E∈{−1,0,+1}</td>
+        <td>1 与 128</td>
+        <td>两次 7</td>
+        <td>扩展<strong>超出</strong> int8 的范围，不是把同一动态范围内的步长减半。额外位误差 ×128。</td>
+      </tr>
+      <tr>
+        <td><code>int5-int4</code></td>
+        <td>q9 = Ls + 16Hs + 8</td>
+        <td>Ls 有符号 int4，Hs 有符号 int5</td>
+        <td>1 与 16，另加数字 8·(1·W)</td>
+        <td>3 与 4</td>
+        <td>迁就 SDK 原生 int4/int5。两套位展开增益未必相同；补偿用的是设计权重不是读回权重。</td>
+      </tr>
+      <tr>
+        <td><code>lsb-residual</code></td>
+        <td>q9 = 2·q8 + r，r∈{−1,0,+1}</td>
+        <td>q8 满 int8；阵列吃 127r</td>
+        <td>2 与 1/127</td>
+        <td>两次 7</td>
+        <td>同一实数范围内多一位 LSB（最低有效位）。放大残差是为了占满 ADC，数字端再除回去。</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<section id="error">
+  <h2>数字恒等式成立，模拟误差按位权放大</h2>
+  <p class="eq">E ≈ e<sub>低</sub> + <em>place</em> · e<sub>高</sub></p>
+  <p>若两次 H(·) 的增益、零点、噪声彼此独立，高位权把第二支路误差一起放大。这就是导师“再加一个 bit-plane”在公开 <code>calculate()</code> 上不一定成立的原因：第二次调用不是第九拍。<span class="tag i">实验推断</span></p>
+  <div class="grid4">
+    <div class="card"><h3>radix16</h3><p>place = 16</p><p class="note">两路都偏弱，ADC 相对误差大，再 ×16。</p></div>
+    <div class="card"><h3>extra-bit</h3><p>place = 128</p><p class="note">主体接近原生 int8；E 支路几乎是 −1/0/+1，零点跳一下就被 ×128。</p></div>
+    <div class="card"><h3>int5-int4</h3><p>place = 16，外加 +8W</p><p class="note">data_type 不同；数字补偿与真实电导不一致。对照里记过：支路独立校准、六层堆校准会混变量。</p></div>
+    <div class="card"><h3>lsb-residual</h3><p>place = 2 与 1/127</p><p class="note">残差先 ×127 再 ÷127，理想线性下抵消。第二路仍是另一次模拟测量，工程上未稳定赢 int8。</p></div>
+  </div>
+</section>
+
+<section id="psnr">
+  <h2>2026-09-03：三种拆分相对<strong>各自同期</strong> int8</h2>
+  <p>不同只读轮次的阵列状态不同。横条只比较「该方法」对「紧挨着的 int8」，不能把四个 int9 数字排成一张总榜。<span class="tag i">实验推断</span></p>
+  <div class="legend"><span><i class="dot" style="background:#4ea3ff"></i>该方法 PSNR</span><span><i class="dot" style="background:#7ad3a0"></i>同期 int8</span></div>
+  <div class="chart" id="bars03"></div>
+  <p class="note">来源：<code>20260903_语义通信存内计算收官总结_int8成功机理与int9实现边界.md</code>。int5+int4 旧全支路独立校准 10.71 dB、六层联合校准热写 15.05 dB 因混变量，不进入本图。</p>
+</section>
+
+<section id="aba">
+  <h2>2026-09-04：lsb-residual 的夹心，不是稳定超越</h2>
+  <p>只读三枪共用 <code>--no-program</code>。热写 A/B/A：第一枪写 Encoder 240 / Decoder 480 cycle，后两枪不再写。专属校准只拟合重组后的 <code>dec_tconv5</code> 九 tile，不给前五层堆参数。</p>
+  <h3>只读夹心（未重写）</h3>
+  <div class="timeline">
+    <div class="tl win"><div class="note">int9 A1</div><strong>24.885231 dB</strong><div class="note">超过中间 int8</div></div>
+    <div class="tl"><div class="note">int8 B</div><strong>24.516514 dB</strong></div>
+    <div class="tl win"><div class="note">int9 A2</div><strong>25.108753 dB</strong><div class="note">超过中间 int8</div></div>
+  </div>
+  <h3>热写 A/B/A（沿用 int8 的 tile 校准）</h3>
+  <div class="timeline">
+    <div class="tl lose"><div class="note">int9 A1 热写</div><strong>24.768959 dB</strong></div>
+    <div class="tl win"><div class="note">int8 B</div><strong>25.504896 dB</strong></div>
+    <div class="tl lose"><div class="note">int9 A2</div><strong>24.469879 dB</strong></div>
+  </div>
+  <p class="note">两次 int9 平均 24.619419 dB，低于中间 int8 约 0.89 dB。</p>
+  <h3>专属 dec_tconv5 校准后再夹心</h3>
+  <div class="timeline">
+    <div class="tl win"><div class="note">校准 int9 A1</div><strong>24.550338 dB</strong><div class="note">高于紧邻 int8；SSIM 0.916</div></div>
+    <div class="tl"><div class="note">int8 B</div><strong>23.993911 dB</strong></div>
+    <div class="tl lose"><div class="note">校准 int9 A2</div><strong>23.767098 dB</strong><div class="note">第二枪跌下去</div></div>
+  </div>
+  <p>正式 int8 热写最高仍是 25.160993 dB（归档 <code>JSCC_20260902_033127_662649</code>，板卡目录日期可能慢一天）。不得把只读夹心里的 25.11 dB 说成已经稳定超过该基准。<span class="tag i">实验推断</span></p>
+</section>
+
+<section id="dont">
+  <h2>读这页时不要做的事</h2>
+  <ul>
+    <li>不要把 16.71 / 19.08 dB 当成今天的测量。</li>
+    <li>不要把四次 int9 的绝对 PSNR 排成名次；只看同期对照。</li>
+    <li>不要把 <code>extra-bit</code> 说成“多一位小数精度”——它主要覆盖超出 [−128,127] 的码。</li>
+    <li>不要把残差支路理解成 CPU 代算理想矩阵乘：<code>127r</code> 仍走真实阵列。</li>
+    <li>不要把 4 位 ADC 画成 8/32 位；返回 int32 只是容器。</li>
+  </ul>
+</section>
+
+<footer>
+  拆分实现：<code>board_readonly_snapshot/jscc_crossbar_mvm.py</code>（<code>radix16</code> / <code>extra-bit</code> / <code>int5-int4</code> / <code>lsb-residual</code>）。
+  LSB 入口：<code>jscc_hot_int9_lsb_residual.py</code>。数字来自 2026-09-03 收官总结与 2026-09-04 LSB 笔记，不是本页现场上板。
+</footer>
+<script>
+const MODES = [
+  {id:"lsb-residual", label:"lsb-residual"},
+  {id:"extra-bit", label:"extra-bit"},
+  {id:"radix16", label:"radix16"},
+  {id:"int5-int4", label:"int5-int4"}
+];
+const PRESETS = [0,1,7,8,15,16,127,128,200,255,-1,-8,-128,-129,-200,-256];
+let mode = "lsb-residual";
+let q9 = 200;
+
+function truncDiv2(q){ return Math.trunc(q / 2); }
+function floorDiv(a,b){ return Math.floor(a / b); }
+
+function split(q){
+  const highR = floorDiv(q + 8, 16);
+  const lowR = q - 16 * highR;
+  const extra = q > 127 ? 1 : (q < -128 ? -1 : 0);
+  const baseE = q - 128 * extra;
+  const high54 = floorDiv(q, 16);
+  const lowU = q - 16 * high54;
+  const lowS = lowU - 8;
+  const baseL = truncDiv2(q);
+  const r = q - 2 * baseL;
+  return {
+    radix16: {d0:lowR, p0:1, n0:"int9_low_radix16", dt0:7, d1:highR, p1:16, n1:"int9_high_radix16", dt1:7, recon: lowR + 16*highR, amp:null, note:"两路都只占 int8 的窄区间"},
+    "extra-bit": {d0:baseE, p0:1, n0:"int9_base_int8", dt0:7, d1:extra, p1:128, n1:"int9_extra_signed_bit", dt1:7, recon: baseE + 128*extra, amp:null, note:"E 很弱，误差 ×128；这是扩范围不是减步长"},
+    "int5-int4": {d0:lowS, p0:1, n0:"int9_signed_int4", dt0:3, d1:high54, p1:16, n1:"int9_signed_int5", dt1:4, recon: lowS + 16*high54 + 8, amp:null, note:"数字再加 8·(1W)；补偿用设计权重"},
+    "lsb-residual": {d0:baseL, p0:2, n0:"int9_lsb_base_int8", dt0:7, d1:r*127, p1:1/127, n1:"int9_lsb_residual_x127", dt1:7, recon: 2*baseL + r, amp:r, note:"阵列吃 127r，重组除以 127"}
+  };
+}
+
+function occ(val, lo, hi){
+  const span = hi - lo;
+  const left = ((val - lo) / span) * 100;
+  return {left: Math.max(0, Math.min(100, left)), width: Math.max(2, 100/span)};
+}
+
+function cardHTML(id, s, highlight){
+  const occ0 = occ(s.d0, -128, 127);
+  const occ1 = occ(s.d1, -128, 127);
+  return `<div class="card${highlight?' on':''}">
+    <h3><code>${id}</code></h3>
+    <p class="note">${s.note}</p>
+    <div class="paircall">
+      <div class="call"><b>第 1 次 calculate</b>${s.n0}<br>输入 ${s.d0}<br>data_type=${s.dt0}<br>位权 ${s.p0}</div>
+      <div class="call"><b>第 2 次 calculate</b>${s.n1}<br>输入 ${s.d1}<br>data_type=${s.dt1}<br>位权 ${Number(s.p1.toFixed(6))}</div>
+    </div>
+    <p class="note" style="margin:8px 0 4px">输入在有符号 int8 轴上的位置（示意，不是 ADC 直方图）</p>
+    <div class="barwrap" title="digit0"><div class="barfill" style="left:${occ0.left}%;width:8px;background:#4ea3ff"></div></div>
+    <div class="barwrap" style="margin-top:4px" title="digit1"><div class="barfill" style="left:${occ1.left}%;width:8px;background:#e8a54b"></div></div>
+    <p>重构 q9 = ${s.recon} ${s.recon===q9?'（精确）':'（应检查）'}</p>
+    <div class="pulse">
+      <span class="pl lo">d0 ${s.d0}</span>
+      <span class="pl">×${s.p0}</span>
+      <span class="pl hi">d1 ${s.d1}</span>
+      <span class="pl">×${Number(s.p1.toFixed(4))}</span>
+    </div>
+  </div>`;
+}
+
+function render(){
+  document.getElementById("qShow").textContent = q9;
+  document.getElementById("modeName").textContent = mode;
+  const all = split(q9);
+  document.getElementById("fourLive").innerHTML = MODES.map(m => cardHTML(m.id, all[m.id], m.id===mode)).join("");
+  const s = all[mode];
+  document.getElementById("reconNote").textContent =
+    "当前模式重构 " + s.recon + "；与 q9 相减 = " + (s.recon - q9) + "。int5-int4 的 +8 是数字补偿项，不经过第二次阵列输入。";
+  document.querySelectorAll("#modeBtns button").forEach(b => b.classList.toggle("on", b.dataset.id===mode));
+}
+
+document.getElementById("qRange").addEventListener("input", e => { q9 = +e.target.value; render(); });
+const presetBox = document.getElementById("presets");
+PRESETS.forEach(v => {
+  const b = document.createElement("button");
+  b.textContent = String(v);
+  b.onclick = () => { q9 = v; document.getElementById("qRange").value = v; render(); };
+  presetBox.appendChild(b);
+});
+const modeBox = document.getElementById("modeBtns");
+MODES.forEach(m => {
+  const b = document.createElement("button");
+  b.textContent = m.label;
+  b.dataset.id = m.id;
+  b.onclick = () => { mode = m.id; render(); };
+  modeBox.appendChild(b);
+});
+
+const rows = [
+  {name:"radix16", m:21.859714, c:23.311321, d:"−1.45 dB"},
+  {name:"extra-bit", m:23.025596, c:23.768325, d:"−0.74 dB"},
+  {name:"int5-int4", m:19.743669, c:24.052092, d:"−4.31 dB"}
+];
+const maxP = 26;
+const box = document.getElementById("bars03");
+rows.forEach(r => {
+  box.insertAdjacentHTML("beforeend", `<div>${r.name}<br><span class="note">${r.d}</span></div>
+    <div class="hbar">
+      <i class="c" style="width:${(r.c/maxP)*100}%"></i>
+      <i class="m" style="width:${(r.m/maxP)*100}%"></i>
+    </div>`);
+});
+render();
+</script>
+</body>
+</html>
